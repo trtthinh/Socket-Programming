@@ -77,27 +77,39 @@ def init_default_teachers():
         writer.writerows(rows)
 
 
+def save_teachers(teachers_dict):
+    with open(TEACHERS_CSV, mode="w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=["uid", "password", "ho_ten", "bo_mon", "email", "classes"])
+        writer.writeheader()
+        for uid in sorted(teachers_dict.keys()):
+            t = teachers_dict[uid]
+            writer.writerow({
+                "uid": t["uid"],
+                "password": t["password"],
+                "ho_ten": t["ho_ten"],
+                "bo_mon": t["bo_mon"],
+                "email": t["email"],
+                "classes": "|".join(t["classes"])
+            })
+
+
 def init_default_grades():
     if os.path.exists(GRADES_CSV):
         return
     sample_students = [
-        # Lop 26CTT1TN
         ("26120001", "Trieu Thai Thinh", "26CTT1TN", 10.0, 9.5, 9.0, 9.2),
         ("26120002", "Nguyen Hoang Nam", "26CTT1TN", 9.5, 8.8, 8.5, 8.7),
         ("26120003", "Le Thi Minh Anh", "26CTT1TN", 10.0, 9.0, 8.8, 9.1),
         ("26120004", "Pham Quoc Huy", "26CTT1TN", 9.0, 8.0, 7.5, 8.2),
         ("26120005", "Vo Ngoc Thao Vy", "26CTT1TN", 9.5, 8.5, 8.0, 8.4),
-        # Lop 26CTT1
         ("26120101", "Tran Gia Bao", "26CTT1", 8.5, 7.5, 7.0, 7.8),
         ("26120102", "Dang Thu Ha", "26CTT1", 9.0, 8.2, 7.8, 8.0),
         ("26120103", "Huynh Tan Phat", "26CTT1", 7.0, 6.5, 6.0, 6.8),
         ("26120104", "Bui Khanh Linh", "26CTT1", 9.5, 8.8, 8.2, 8.5),
-        # Lop 26CTT2
         ("26120201", "Do Minh Quan", "26CTT2", 8.0, 7.0, 6.5, 7.2),
         ("26120202", "Nguyen Ngoc Han", "26CTT2", 9.0, 8.5, 8.0, 8.3),
         ("26120203", "Hoang Duc Anh", "26CTT2", 6.5, 6.0, 5.5, 6.0),
         ("26120204", "Ngo Phuong Uyen", "26CTT2", 9.5, 9.0, 8.5, 8.9),
-        # Lop 26CTT3
         ("26120301", "Phan Thanh Tung", "26CTT3", 8.5, 7.8, 7.2, 7.6),
         ("26120302", "Vu Mai Phuong", "26CTT3", 9.0, 8.4, 7.9, 8.1),
         ("26120303", "Ly Gia Kiet", "26CTT3", 7.5, 6.8, 6.5, 7.0),
@@ -107,13 +119,8 @@ def init_default_grades():
         writer.writeheader()
         for mssv, ho_ten, lop, cc, th, gk, ck in sample_students:
             writer.writerow({
-                "mssv": mssv,
-                "ho_ten": ho_ten,
-                "lop": lop,
-                "cc": cc,
-                "th": th,
-                "gk": gk,
-                "ck": ck
+                "mssv": mssv, "ho_ten": ho_ten, "lop": lop,
+                "cc": cc, "th": th, "gk": gk, "ck": ck
             })
 
 
@@ -138,22 +145,14 @@ def load_grades():
     with open(GRADES_CSV, mode="r", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             mssv = row["mssv"].strip()
-            cc = float(row["cc"])
-            th = float(row["th"])
-            gk = float(row["gk"])
-            ck = float(row["ck"])
+            cc, th, gk, ck = float(row["cc"]), float(row["th"]), float(row["gk"]), float(row["ck"])
             tk10, tk4, xep_loai = calc_summary(cc, th, gk, ck)
             grades[mssv] = {
                 "mssv": mssv,
                 "ho_ten": row["ho_ten"].strip(),
                 "lop": row["lop"].strip(),
-                "cc": cc,
-                "th": th,
-                "gk": gk,
-                "ck": ck,
-                "tk10": tk10,
-                "tk4": tk4,
-                "xep_loai": xep_loai
+                "cc": cc, "th": th, "gk": gk, "ck": ck,
+                "tk10": tk10, "tk4": tk4, "xep_loai": xep_loai
             }
     return grades
 
@@ -165,13 +164,9 @@ def save_grades(grades_dict):
         for mssv in sorted(grades_dict.keys()):
             sv = grades_dict[mssv]
             writer.writerow({
-                "mssv": sv["mssv"],
-                "ho_ten": sv["ho_ten"],
-                "lop": sv["lop"],
-                "cc": f"{sv['cc']:.2f}",
-                "th": f"{sv['th']:.2f}",
-                "gk": f"{sv['gk']:.2f}",
-                "ck": f"{sv['ck']:.2f}"
+                "mssv": sv["mssv"], "ho_ten": sv["ho_ten"], "lop": sv["lop"],
+                "cc": f"{sv['cc']:.2f}", "th": f"{sv['th']:.2f}",
+                "gk": f"{sv['gk']:.2f}", "ck": f"{sv['ck']:.2f}"
             })
 
 
@@ -238,12 +233,9 @@ class EstudyAPIHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urlparse(self.path)
-        path = parsed.path.rstrip("/")
-        if path == "":
-            path = "/"
+        path = parsed.path.rstrip("/") or "/"
         query = parse_qs(parsed.query)
 
-        # Tu phat giao dien web client.html tai trang chu /
         if path in ("/", "/index.html", "/client.html"):
             if os.path.exists(HTML_FILE):
                 with open(HTML_FILE, "rb") as f:
@@ -259,7 +251,6 @@ class EstudyAPIHandler(BaseHTTPRequestHandler):
                 self._send_json(404, {"status": "error", "message": "Khong tim thay tep client.html"})
             return
 
-        # Cac API ben duoi yeu cau dang nhap (Bearer Token)
         _, teacher = self._get_auth_teacher()
         if not teacher:
             self._send_json(401, {"status": "error", "message": "Vui long dang nhap de truy cap."})
@@ -297,7 +288,6 @@ class EstudyAPIHandler(BaseHTTPRequestHandler):
                 else:
                     data = [sv for sv in GRADES_DB.values() if sv["lop"] in allowed]
                 data.sort(key=lambda x: x["mssv"])
-
             self._send_json(200, {"status": "success", "total": len(data), "data": data}, f"{teacher['uid']} tai bang diem")
             return
 
@@ -313,10 +303,7 @@ class EstudyAPIHandler(BaseHTTPRequestHandler):
                 password = str(body.get("password", "")).strip()
                 teacher = TEACHERS_DB.get(uid)
                 if not teacher or teacher["password"] != password:
-                    self._send_json(401, {
-                        "status": "error",
-                        "message": "Sai UID hoac mat khau giang vien."
-                    }, f"Dang nhap that bai: {uid}")
+                    self._send_json(401, {"status": "error", "message": "Sai UID hoac mat khau giang vien."}, f"Dang nhap that bai: {uid}")
                     return
 
                 token = secrets.token_hex(16)
@@ -330,8 +317,70 @@ class EstudyAPIHandler(BaseHTTPRequestHandler):
                 self._send_json(400, {"status": "error", "message": f"Du lieu khong hop le: {e}"})
             return
 
+        if path == "/api/forgot-password":
+            try:
+                body = self._read_json()
+                uid = str(body.get("uid", "")).strip().upper()
+                email = str(body.get("email", "")).strip().lower()
+                new_password = str(body.get("new_password", "")).strip()
+
+                if not uid or not email or not new_password:
+                    self._send_json(400, {"status": "error", "message": "Vui long nhap day du UID, Email va mat khau moi."})
+                    return
+                if len(new_password) < 6:
+                    self._send_json(400, {"status": "error", "message": "Mat khau moi phai co it nhat 6 ky tu."})
+                    return
+
+                with DB_LOCK:
+                    teacher = TEACHERS_DB.get(uid)
+                    if not teacher or teacher["email"].strip().lower() != email:
+                        self._send_json(400, {"status": "error", "message": "UID hoac Email khong khop voi ho so giang vien."})
+                        return
+                    teacher["password"] = new_password
+                    save_teachers(TEACHERS_DB)
+
+                self._send_json(200, {
+                    "status": "success",
+                    "message": "Dat lai mat khau thanh cong! Ban co the dang nhap bang mat khau moi."
+                }, f"Reset mat khau thanh cong: {uid}")
+            except Exception as e:
+                self._send_json(400, {"status": "error", "message": f"Loi xu ly: {e}"})
+            return
+
+        if path == "/api/change-password":
+            _, teacher = self._get_auth_teacher()
+            if not teacher:
+                self._send_json(401, {"status": "error", "message": "Vui long dang nhap de doi mat khau."})
+                return
+            try:
+                body = self._read_json()
+                old_password = str(body.get("old_password", "")).strip()
+                new_password = str(body.get("new_password", "")).strip()
+
+                if not old_password or not new_password:
+                    self._send_json(400, {"status": "error", "message": "Vui long nhap mat khau hien tai va mat khau moi."})
+                    return
+                if len(new_password) < 6:
+                    self._send_json(400, {"status": "error", "message": "Mat khau moi phai co it nhat 6 ky tu."})
+                    return
+
+                with DB_LOCK:
+                    if teacher["password"] != old_password:
+                        self._send_json(400, {"status": "error", "message": "Mat khau hien tai khong dung."})
+                        return
+                    teacher["password"] = new_password
+                    save_teachers(TEACHERS_DB)
+
+                self._send_json(200, {
+                    "status": "success",
+                    "message": "Doi mat khau thanh cong!"
+                }, f"Doi mat khau thanh cong: {teacher['uid']}")
+            except Exception as e:
+                self._send_json(400, {"status": "error", "message": f"Loi xu ly: {e}"})
+            return
+
         if path == "/api/logout":
-            token, teacher = self._get_auth_teacher()
+            token, _ = self._get_auth_teacher()
             if token and token in SESSIONS:
                 del SESSIONS[token]
             self._send_json(200, {"status": "success", "message": "Da dang xuat."})
@@ -353,11 +402,7 @@ class EstudyAPIHandler(BaseHTTPRequestHandler):
         mssv = unquote(path.split("/api/grades/", 1)[1]).strip()
         try:
             body = self._read_json()
-            cc = float(body.get("cc"))
-            th = float(body.get("th"))
-            gk = float(body.get("gk"))
-            ck = float(body.get("ck"))
-
+            cc, th, gk, ck = float(body.get("cc")), float(body.get("th")), float(body.get("gk")), float(body.get("ck"))
             for val in (cc, th, gk, ck):
                 if not (0.0 <= val <= 10.0):
                     self._send_json(400, {"status": "error", "message": "Diem thanh phan phai tu 0.0 den 10.0."})
@@ -374,13 +419,9 @@ class EstudyAPIHandler(BaseHTTPRequestHandler):
 
                 tk10, tk4, xep_loai = calc_summary(cc, th, gk, ck)
                 sv.update({
-                    "cc": round(cc, 2),
-                    "th": round(th, 2),
-                    "gk": round(gk, 2),
-                    "ck": round(ck, 2),
-                    "tk10": tk10,
-                    "tk4": tk4,
-                    "xep_loai": xep_loai
+                    "cc": round(cc, 2), "th": round(th, 2),
+                    "gk": round(gk, 2), "ck": round(ck, 2),
+                    "tk10": tk10, "tk4": tk4, "xep_loai": xep_loai
                 })
                 save_grades(GRADES_DB)
                 updated = dict(sv)
@@ -390,7 +431,6 @@ class EstudyAPIHandler(BaseHTTPRequestHandler):
                 "message": f"Da luu diem thanh phan cho {mssv}.",
                 "data": updated
             }, f"{teacher['uid']} sua diem {mssv}")
-
         except Exception as e:
             self._send_json(400, {"status": "error", "message": f"Loi cap nhat diem: {e}"})
 
@@ -404,10 +444,6 @@ def run_server(host="0.0.0.0", port=8080):
     print(f"[eStudy SERVER] Du lieu bang diem:  {os.path.basename(GRADES_CSV)} ({len(GRADES_DB)} sinh vien)")
     print(f"[eStudy SERVER] Truy cap tren may nay: http://127.0.0.1:{port}")
     print(f"[eStudy SERVER] Truy cap cung mang LAN: http://{lan_ip}:{port}")
-    print("-" * 68)
-    print("Tai khoan demo:")
-    print("  - UID: GV001 | MK: 123456 | Lop: 26CTT1TN, 26CTT1")
-    print("  - UID: GV002 | MK: 123456 | Lop: 26CTT2..26CTT6")
     print("=" * 68)
     try:
         server.serve_forever()
